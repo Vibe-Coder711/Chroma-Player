@@ -1,0 +1,60 @@
+{
+  "name": "chroma-player",
+  "version": "2.0.0",
+  "description": "Chroma - offline music player",
+  "main": "electron/main.cjs",
+  "author": "Faizullah",
+  "scripts": {
+    "start": "vite build && electron .",
+    "dist": "vite build && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "music-metadata": "^10.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "vite": "^5.4.11",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "gsap": "^3.12.5",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.3"
+  },
+  "build": {
+    "directories": {
+      "output": "release"
+    },
+    "appId": "com.faizullah.nova",
+    "productName": "Chroma",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "artifactName": "Chroma-Setup-${version}.${ext}"
+    },
+    "publish": null
+  },
+  "productName": "Chroma"
+}
