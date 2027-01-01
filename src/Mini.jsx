@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './components/Icon.jsx';
-import { GlassDefs } from './components/Glass.jsx';
 import { fmtTime } from './util.js';
 
 const coverUrl = (p, n) => `media://f/${encodeURIComponent(p)}?s=${n}`;
@@ -25,7 +24,6 @@ export default function Mini() {
 
   return (
     <div className="mini-win">
-      <GlassDefs />
       {cover && <div className="mbg" style={{ backgroundImage: `url("${cover}")` }} />}
       <div className="mcover">{cover ? <img src={cover} alt="" /> : <Icon name="disc-3" size={30} />}</div>
       <div className="mbody">

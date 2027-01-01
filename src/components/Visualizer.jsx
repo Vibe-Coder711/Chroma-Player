@@ -21,9 +21,7 @@ export default function Visualizer({ analyser, playing, active }) {
       W = r.width; H = r.height;
       canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      grad = ctx.createLinearGradient(0, 0, W, 0);
-      grad.addColorStop(0, css.getPropertyValue('--accent').trim() || '#213120');
-      grad.addColorStop(1, css.getPropertyValue('--accent2').trim() || '#3B1C09');
+      grad = css.getPropertyValue('--accent').trim() || '#213120'; // one solid colour
     };
     resize();
     const ro = new ResizeObserver(resize); ro.observe(canvas);

@@ -1,6 +1,6 @@
 {
   "name": "chroma-player",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Chroma - offline music player",
   "main": "electron/main.cjs",
   "author": "Faizullah",
@@ -12,17 +12,19 @@
     "music-metadata": "^10.6.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.3",
     "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@fontsource/pinyon-script": "^6.0.2",
+    "@fontsource/tinos": "^6.0.2",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
-    "vite": "^5.4.11",
+    "gsap": "^3.12.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "gsap": "^3.12.5",
-    "@capacitor/core": "^6.2.0",
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/app": "^6.0.3"
+    "vite": "^5.4.11"
   },
   "build": {
     "directories": {
@@ -52,9 +54,17 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
-      "artifactName": "Chroma-Setup-${version}.${ext}"
+      "artifactName": "Chroma-Setup-${version}.${ext}",
+      "include": "build/installer.nsh",
+      "shortcutName": "Chroma"
     },
-    "publish": null
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      }
+    ]
   },
   "productName": "Chroma"
 }

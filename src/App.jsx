@@ -1,25 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StaggeredMenu } from './components/bits/StaggeredMenu.jsx';
 import ElasticSlider from './components/bits/ElasticSlider.jsx';
-import Page, { TITLES, groupBy, sortSongs } from './pages.jsx';
-import Cover from './components/Cover.jsx';
+import Page, { TITLES, ICONS, sortSongs } from './pages.jsx';
+import Cover, { Backdrop } from './components/Cover.jsx';
 import Icon from './components/Icon.jsx';
 import Seek from './components/Seek.jsx';
 import Intro from './components/Intro.jsx';
-import { GlassDefs } from './components/Glass.jsx';
+import Player, { Controls } from './components/Player.jsx';
+import AddSongs from './components/AddSongs.jsx';
 import { Menu, Toast, Dialog } from './components/Overlays.jsx';
 import { EQ_FREQS, PRESETS } from './components/Equalizer.jsx';
 import { api, isAndroid } from './platform.js';
-import { setMotion, cssSpring } from './motion.js';
-import { accentFromImage } from './util.js';
+import { setMotion, cssSpring, time } from './motion.js';
 import icon from './assets/icon.png';
 
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const DEFAULTS = { theme: 'light', glass: 'full', character: 'springy', speed: 'normal', intro: true, resume: true };
-const CHROME = { light: { color: '#e9d1b9', symbol: '#3b1c09' }, dark: { color: '#1d1108', symbol: '#e9d1b9' } };
+const DEFAULTS = { theme: 'dark', backdrop: true, character: 'springy', speed: 'normal', intro: true, resume: true };
+const CHROME = { light: { color: '#f4eadf', symbol: '#24140a' }, dark: { color: '#0f0b08', symbol: '#f2e6d8' } };
 const NAV = ['home', 'songs', 'albums', 'artists', 'folders', 'playlists', 'favorites', 'recent', 'queue', 'playing', 'settings'];
-const MENU_ITEMS = NAV.map((p) => ({ label: TITLES[p], ariaLabel: TITLES[p], link: '#/' + p }));
+const MENU_ITEMS = NAV.map((p) => ({ label: TITLES[p], ariaLabel: TITLES[p], link: '#/' + p, icon: <Icon name={ICONS[p]} size={22} /> }));
 const readRoute = () => {
   const [a, b, c] = window.location.hash.replace(/^#\/?/, '').split('/');
   if (a === 'group' && b && c !== undefined) return { page: b === 'playlist' ? 'playlists' : b === 'folder' ? 'folders' : b + 's', group: { kind: b, name: decodeURIComponent(c) } };
@@ -47,15 +47,17 @@ export default function App() {
   const [recent, setRecent] = useState(() => load('chroma.recent', []));
   const [queue, setQueue] = useState([]);
   const [eq, setEq] = useState(() => load('nova.eq', { on: true, preset: 'Flat', gains: PRESETS.Flat }));
-  const [settings, setSettings] = useState(() => ({ ...DEFAULTS, ...load('chroma.settings', {}) }));
+  const [settings, setSettings] = useState(() => ({ ...DEFAULTS, ...load('chroma.look', {}) }));
   const [active, setActive] = useState(true);
   const [miniOpen, setMiniOpen] = useState(false);
   const [sleepEnd, setSleepEnd] = useState(null);
   const [menu, setMenu] = useState(null);
   const [toast, setToast] = useState(null);
   const [dialog, setDialog] = useState(null);
-  const [intro, setIntro] = useState(() => ({ ...DEFAULTS, ...load('chroma.settings', {}) }).intro);
+  const [intro, setIntro] = useState(() => ({ ...DEFAULTS, ...load('chroma.look', {}) }).intro);
   const [, setTick] = useState(0);
+  const [from, setFrom] = useState('Your library');
+  const [adding, setAdding] = useState(null); // playlist id while picking songs
 
   const audioRef = useRef(null);
   const searchRef = useRef(null);
@@ -93,12 +95,17 @@ export default function App() {
   useEffect(() => { const on = () => { setRoute(readRoute()); setQuery(''); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
   const go = useCallback((page) => { setQuery(''); window.location.hash = '/' + page; }, []);
   const openGroup = useCallback((kind, name) => { setQuery(''); window.location.hash = `/group/${kind}/${encodeURIComponent(name)}`; }, []);
+  const playerOpen = route.page === 'playing';
+  const behind = useRef({ page: 'home', group: null });
+  if (!playerOpen) behind.current = route;
+  const { page, group } = behind.current;
   useEffect(() => { // content arrives with the panel spring
     const s = cssSpring('panel');
-    if (s.ms && mainRef.current) mainRef.current.animate([{ opacity: 0, transform: 'scale(.93)' }, { opacity: 1, transform: 'scale(1)' }], { duration: s.ms, easing: s.easing });
-  }, [route.page, route.group && route.group.name]);
+    if (!s.ms || !mainRef.current) return;
+    mainRef.current.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: s.ms, easing: s.easing });
+    mainRef.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: time('content_in'), easing: 'ease-out' });
+  }, [behind.current.page, behind.current.group && behind.current.group.name]);
 
-  const { page, group } = route;
   const view = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q) return { page, query: q, songs: lib.filter((s) => `${s.title} ${s.artist} ${s.album} ${s.genre || ''} ${s.path}`.toLowerCase().includes(q)) };
@@ -163,7 +170,8 @@ export default function App() {
     setCurrentId(id);
     setRecent((r) => { const n = [id, ...r.filter((x) => x !== id)].slice(0, 100); save('chroma.recent', n); return n; });
   }, []);
-  const playList = useCallback((list, id, shuffled) => {
+  const playList = useCallback((list, id, shuffled, name) => {
+    setFrom(name || 'Your library');
     playContext.current = list.map((s) => s.id);
     if (shuffled !== undefined) setShuffle(!!shuffled);
     playSong(id);
@@ -269,9 +277,9 @@ export default function App() {
   // ---------- settings ----------
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.theme = settings.theme; root.dataset.glass = settings.glass;
+    root.dataset.theme = settings.theme;
     setMotion(settings.character, settings.speed);
-    save('chroma.settings', settings);
+    save('chroma.look', settings);
     api.send('theme:set', CHROME[settings.theme]);
   }, [settings]);
   useEffect(() => {
@@ -308,15 +316,7 @@ export default function App() {
   const sleepLeft = sleepEnd ? Math.max(1, Math.ceil((sleepEnd - Date.now()) / 60000)) : 0;
   const cycleSleep = () => { const next = [15, 30, 60].find((m) => m > sleepLeft); setSleepEnd(next ? Date.now() + next * 60000 : null); };
 
-  // ---------- background glow, media keys ----------
-  useEffect(() => {
-    let dead = false;
-    const root = document.documentElement.style;
-    const reset = () => { root.removeProperty('--glow1'); root.removeProperty('--glow2'); };
-    if (!current) { reset(); return; }
-    api.getCover(current, 96).then((u) => (u ? accentFromImage(u) : null)).then((a) => { if (dead) return; if (a) { root.setProperty('--glow1', a.a1); root.setProperty('--glow2', a.a2); } else reset(); });
-    return () => { dead = true; };
-  }, [current && current.id]);
+  // ---------- media keys ----------
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
@@ -352,6 +352,12 @@ export default function App() {
     else if (c.type === 'seek') seek(c.value); else if (c.type === 'fav') toggleFav(live.current.currentId);
   }), [toggle, step, seek, toggleFav]);
 
+  // ---------- full-screen player ----------
+  const pushed = useRef(false);
+  const openPlayer = useCallback(() => { if (window.location.hash !== '#/playing') { pushed.current = true; window.location.hash = '/playing'; } }, []);
+  const closePlayer = useCallback(() => { if (window.location.hash !== '#/playing') return; if (pushed.current) { pushed.current = false; window.history.back(); } else window.location.hash = '/home'; }, []);
+  const addToPlaylist = (pid, ids) => { updatePlaylists((p) => p.map((x) => (x.id === pid ? { ...x, ids: [...x.ids, ...ids.filter((i) => !x.ids.includes(i))] } : x))); setToast({ text: `Added ${ids.length} song${ids.length > 1 ? 's' : ''}.` }); };
+
   // ---------- keyboard ----------
   useEffect(() => {
     const onKey = (e) => {
@@ -368,11 +374,12 @@ export default function App() {
       else if (k === 'n') step(1);
       else if (k === 'p') step(-1);
       else if (k === 'f') toggleFav(live.current.currentId);
-      else if (k === 'l') go('playing');
+      else if (k === 'l') openPlayer();
+      else if (k === 'escape' && window.location.hash === '#/playing') closePlayer();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggle, step, toggleFav, go]);
+  }, [toggle, step, toggleFav, openPlayer, closePlayer]);
 
   // ---------- drag a folder onto the window ----------
   const onDrop = (e) => { e.preventDefault(); if (!isAndroid && e.dataTransfer.files.length) { api.dropPaths(e.dataTransfer.files); setToast({ text: 'Adding your folder…' }); } };
@@ -385,76 +392,74 @@ export default function App() {
     rescan: () => { setScanning(true); api.scan(); },
     clearRecent: () => { setRecent([]); save('chroma.recent', []); setToast({ text: 'History cleared.' }); },
     exportData: () => navigator.clipboard.writeText(JSON.stringify({ favorites: [...favs], playlists }, null, 2)).then(() => setToast({ text: 'Backup copied. Paste it into a text file.' })),
+    title, from, dur, step, toggle, shuffle, repeat, addSongs: setAdding,
+    toggleShuffle: () => setShuffle(!shuffle), cycleRepeat: () => setRepeat(repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off'),
   };
   const isFav = !!(current && favs.has(current.id));
+  ctx.isFav = isFav;
   const welcome = loaded && !isAndroid && !folders.length && !songs.length && !scanning;
 
   return (
     <div className={'app' + (isAndroid ? ' android' : '')} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
-      <GlassDefs />
-      <div className="bg" aria-hidden="true" />
+      {settings.backdrop && <Backdrop song={current} />}
       <audio ref={audioRef} crossOrigin="anonymous" preload="metadata" />
 
       <header className="titlebar">
-        <img className="tb-logo" src={icon} alt="" draggable="false" />
         <h1 className="tb-title">{title}</h1>
         <label className="search">
-          <Icon name="search" size={16} />
-          <input ref={searchRef} type="text" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Icon name="search" size={15} />
+          <input ref={searchRef} type="text" placeholder="Search music, artists…" value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && <button onClick={() => setQuery('')} aria-label="Clear search"><Icon name="x" size={14} /></button>}
         </label>
         {scanning && <span className="pulse" title="Scanning for music" />}
       </header>
 
-      <StaggeredMenu isFixed position="left" items={MENU_ITEMS} displaySocials={false} displayItemNumbering={false} colors={['#213120', '#8a5a34']} accentColor="#213120"
-        logoUrl={icon} menuButtonColor={settings.theme === 'dark' ? '#e9d1b9' : '#3b1c09'} openMenuButtonColor="#3b1c09" changeMenuColorOnOpen
-        activeLink={'#/' + page} onItemClick={(it) => go(it.link.slice(2))} />
+      <StaggeredMenu isFixed position="left" items={MENU_ITEMS} displaySocials={false} displayItemNumbering={false} colors={['#213120', '#3b1c09']} accentColor="#E9D1B9"
+        logoUrl={icon} menuButtonColor={settings.theme === 'dark' ? '#f2e6d8' : '#24140a'} openMenuButtonColor="#f2e6d8" changeMenuColorOnOpen
+        activeLink={'#/' + page} onItemClick={(it) => (it.link === '#/playing' ? openPlayer() : go(it.link.slice(2)))} />
 
       <main className="content">
-        <div className="page slab" ref={mainRef}>
-          {(group || query) && <button className="back pill" onClick={() => (query ? setQuery('') : window.history.back())}><Icon name="arrow-left" size={15} /> Back</button>}
+        <div className="page" ref={mainRef}>
           <Page ctx={ctx} />
         </div>
       </main>
 
       <footer className="dock">
+        <Backdrop song={current} />
         <div className="dk-in">
-          <button className="dk-info" onClick={() => go('playing')} title="Open Now Playing">
+          <button className="dk-info" onClick={openPlayer} title="Open full-screen player (L)">
             <Cover song={current} size={96} icon={20} />
             <span><b>{current ? current.title : 'Nothing playing'}</b><i>{current ? current.artist : 'Pick a song'}</i></span>
           </button>
           <div className="dk-center">
-            <div className="btns">
-              <button className={'ib extra' + (shuffle ? ' on' : '')} onClick={() => setShuffle(!shuffle)} title="Shuffle"><Icon name="shuffle" active={shuffle} /></button>
-              <button className="ib prev" onClick={() => step(-1)} title="Previous (P)"><Icon name="skip-back" size={20} /></button>
-              <button className="ib play" onClick={toggle} title="Play / Pause (Space)"><span key={String(playing)} className="swap"><Icon name={playing ? 'pause' : 'play'} size={22} active /></span></button>
-              <button className="ib" onClick={() => step(1)} title="Next (N)"><Icon name="skip-forward" size={20} /></button>
-              <button className={'ib extra' + (repeat !== 'off' ? ' on' : '')} onClick={() => setRepeat(repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off')} title={'Repeat: ' + repeat}><Icon name={repeat === 'one' ? 'repeat-1' : 'repeat'} active={repeat !== 'off'} /></button>
-            </div>
+            <Controls ctx={ctx} />
             <Seek audioRef={audioRef} dur={current ? dur : 0} onSeek={seek} />
           </div>
           <div className="dk-right">
-            <button className={'ib' + (isFav ? ' on' : '')} onClick={() => toggleFav(currentId)} title="Favorite (F)"><Icon name="heart" active={isFav} /></button>
+            <button className={'ib' + (isFav ? ' on' : '')} onClick={() => toggleFav(currentId)} title="Like (F)"><Icon name="heart" active={isFav} /></button>
             <button className="ib" onClick={() => go('queue')} title="Queue"><Icon name="list" /></button>
             {!isAndroid && <button className="ib" onClick={() => api.send('mini:open')} title="Mini player (Ctrl+M)"><Icon name="picture-in-picture-2" /></button>}
-            <div className="eslider"><ElasticSlider value={Math.round(volume * 100)} onChange={(v) => setVolume(v / 100)} ariaLabel="Volume" valuePosition="none" /></div>
+            <div className="eslider"><ElasticSlider value={Math.round(volume * 100)} onChange={(v) => setVolume(v / 100)} ariaLabel="Volume" /></div>
+            <button className="ib" onClick={openPlayer} title="Full-screen player"><Icon name="maximize-2" /></button>
           </div>
         </div>
       </footer>
 
+      <Player ctx={ctx} open={playerOpen} onClose={closePlayer} />
+      <AddSongs playlist={playlists.find((p) => p.id === adding)} songs={lib} onAdd={addToPlaylist} onClose={() => setAdding(null)} />
       {(welcome || needPermission) && (
         <div className="scrim solid">
-          <div className="dialog glass-pop welcome">
+          <div className="dialog pop welcome">
             <img src={icon} alt="" />
             <h3>Welcome to Chroma</h3>
             {needPermission ? <>
               <p>Chroma needs permission to see the music on your phone.</p>
-              <button className="pill on" onClick={() => api.scan()}>Allow and scan</button>
+              <button className="btn solid" onClick={() => api.scan()}>Allow and scan</button>
             </> : <>
               <p>Where is your music?</p>
-              <button className="pill on" onClick={() => api.addFolder()}><Icon name="folder-plus" size={15} /> Choose a folder</button>
-              <button className="pill" onClick={() => api.useMusicFolder()}>Use my Music folder</button>
-              <button className="pill" onClick={() => api.scanAll()}>Search the whole PC</button>
+              <button className="btn solid" onClick={() => api.addFolder()}><Icon name="folder-plus" size={15} /> Choose a folder</button>
+              <button className="btn" onClick={() => api.useMusicFolder()}>Use my Music folder</button>
+              <button className="btn" onClick={() => api.scanAll()}>Search the whole PC</button>
             </>}
           </div>
         </div>

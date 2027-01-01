@@ -16,10 +16,10 @@ export default function Equalizer({ eq, setEq }) {
   return (
     <div className="eqwrap">
       <div className="eqtop">
-        <button className={'pill' + (eq.on ? ' on' : '')} onClick={() => setEq({ ...eq, on: !eq.on })}>{eq.on ? 'EQ on' : 'EQ off'}</button>
+        <button className={'chip' + (eq.on ? ' on' : '')} onClick={() => setEq({ ...eq, on: !eq.on })}>{eq.on ? 'EQ on' : 'EQ off'}</button>
         <div className="presets">
           {Object.keys(PRESETS).map((p) => (
-            <button key={p} className={'pill' + (eq.preset === p ? ' sel' : '')} onClick={() => setEq({ on: true, preset: p, gains: PRESETS[p] })}>{p}</button>
+            <button key={p} className={'chip' + (eq.preset === p ? ' sel' : '')} onClick={() => setEq({ on: true, preset: p, gains: PRESETS[p] })}>{p}</button>
           ))}
         </div>
       </div>

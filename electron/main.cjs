@@ -13,6 +13,11 @@ for (const old of ['Nova Player', 'nova-player']) {
   if (fs.existsSync(path.join(dir, 'library.json'))) { app.setPath('userData', dir); break; }
 }
 
+// Same id as the installer's shortcuts, so the taskbar shows our icon
+app.setAppUserModelId('com.faizullah.nova');
+// The icon is a real file next to the app (Windows cannot reliably read it from inside the app package)
+const APP_ICON = app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : path.join(__dirname, '..', 'build', 'icon.ico');
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true, bypassCSP: true } },
 ]);
@@ -253,8 +258,8 @@ function createWindow() {
     width: Math.max(minW, Math.min(1320, Math.round(d.width * 0.85))),
     height: Math.max(minH, Math.min(820, Math.round(d.height * 0.85))),
     minWidth: minW, minHeight: minH,
-    backgroundColor: '#e9d1b9', autoHideMenuBar: true, title: 'Chroma', icon: path.join(__dirname, '..', 'build', 'icon.ico'),
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#e9d1b9', symbolColor: '#3b1c09', height: 48 },
+    backgroundColor: '#0f0b08', autoHideMenuBar: true, title: 'Chroma', icon: APP_ICON,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#0f0b08', symbolColor: '#f2e6d8', height: 48 },
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   });
   loadView(win);
@@ -273,7 +278,7 @@ function openMini() {
     width: w, height: h, x: wa.x + wa.width - w - 16, y: wa.y + wa.height - h - 16,
     minWidth: 260, minHeight: 96, frame: false, alwaysOnTop: true, resizable: true,
     maximizable: false, fullscreenable: false, skipTaskbar: true, show: false,
-    backgroundColor: '#e9d1b9', title: 'Chroma Mini', icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+    backgroundColor: '#0f0b08', title: 'Chroma Mini', icon: APP_ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   });
   mini.setAlwaysOnTop(true, 'floating');

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { fmtTime, qualityOf } from '../util.js';
+import { fmtTime } from '../util.js';
 import Icon from './Icon.jsx';
+import Cover from './Cover.jsx';
 
-const ROW = 58;
+const ROW = 72;
 
 // Windowed list: only the rows you can see exist, so it stays light with tens of thousands of songs.
 export default function SongList({ songs, currentId, playing, favs, onPlay, onFav, onMore }) {
@@ -23,14 +24,13 @@ export default function SongList({ songs, currentId, playing, favs, onPlay, onFa
   for (let i = start; i < end; i++) {
     const s = songs[i];
     const active = s.id === currentId;
-    const q = qualityOf(s);
     const fav = favs.has(s.id);
     rows.push(
       <div key={s.id} className={'row' + (active ? ' active' : '')} style={{ transform: `translateY(${i * ROW}px)`, height: ROW }} onClick={() => onPlay(s.id)} role="button" tabIndex={-1}>
-        <div className="idx tnum">{active && playing ? <span className="eq"><i /><i /><i /></span> : i + 1}</div>
+        <Cover song={s} size={96} icon={20} />
         <div className="titles"><div className="t">{s.title}</div><div className="a">{s.artist}</div></div>
+        {active && playing ? <span className="eq"><i /><i /><i /></span> : <span />}
         <div className="alb">{s.album}</div>
-        <div className={'badge q-' + q.toLowerCase().replace('-', '')}>{q}</div>
         <button className={'ico fav' + (fav ? ' on keep' : '')} onClick={(e) => { e.stopPropagation(); onFav(s.id); }} title="Favorite" aria-label="Favorite"><Icon name="heart" size={16} active={fav} /></button>
         <div className="dur tnum">{fmtTime(s.duration)}</div>
         <button className="ico more" onClick={(e) => { e.stopPropagation(); onMore(e, s); }} title="More" aria-label="More options"><Icon name="ellipsis" /></button>

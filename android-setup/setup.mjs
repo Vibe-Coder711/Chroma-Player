@@ -36,7 +36,7 @@ edit(manifest, 'android:allowBackup="true"', 'android:allowBackup="true"\n      
 
 const gradle = 'android/app/build.gradle';
 edit(gradle, 'versionCode 1\n', 'versionCode(200 + (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())\n');
-edit(gradle, 'versionName "1.0"', 'versionName("2.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1"))');
+edit(gradle, 'versionName "1.0"', 'versionName("2.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1"))');
 // a fixed key so a newer apk installs over the old one (personal use only, not for the Play Store)
 edit(gradle, '    buildTypes {\n', `    signingConfigs {
         debug {
@@ -48,5 +48,13 @@ edit(gradle, '    buildTypes {\n', `    signingConfigs {
         }
     }
     buildTypes {
+`);
+// dark status bar and navigation bar to match the app
+fs.writeFileSync(`${res}/values/colors.xml`, `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#0F0B08</color>
+    <color name="colorPrimaryDark">#0F0B08</color>
+    <color name="colorAccent">#E9D1B9</color>
+</resources>
 `);
 console.log('Android project is ready.');

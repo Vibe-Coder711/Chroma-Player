@@ -30,7 +30,7 @@ export function Menu({ menu, onClose, items }) {
   }, [menu]);
   if (!menu) return null;
   return (
-    <div ref={ref} className="menu glass-pop" style={{ left: pos.left, top: pos.top, transformOrigin: pos.origin }} onPointerDown={(e) => e.stopPropagation()} role="menu">
+    <div ref={ref} className="menu pop" style={{ left: pos.left, top: pos.top, transformOrigin: pos.origin }} onPointerDown={(e) => e.stopPropagation()} role="menu">
       <div className="menu-title">{menu.song.title}</div>
       {items.map(([key, label, icon, danger]) => (
         <button key={key} role="menuitem" className={'menu-item' + (danger ? ' danger' : '')} onClick={() => onClose(key)}>{icon}<span>{label}</span></button>
@@ -47,7 +47,7 @@ export function Toast({ toast, onAction, onDone }) {
   }, [toast]);
   if (!toast) return null;
   return (
-    <div className="toast glass-pop" role="status">
+    <div className="toast pop" role="status">
       <span className="toast-text">{toast.text}</span>
       {toast.action && <button className="toast-act" onClick={onAction}>{toast.action}</button>}
     </div>
@@ -62,13 +62,13 @@ export function Dialog({ dialog, onClose }) {
   const ok = () => { if (dialog.input && !text.trim()) return; dialog.onOk(text.trim()); onClose(); };
   return (
     <div className="scrim" onPointerDown={onClose}>
-      <div className="dialog glass-pop" onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label={dialog.title}>
+      <div className="dialog pop" onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label={dialog.title}>
         <h3>{dialog.title}</h3>
         {dialog.body && <p>{dialog.body}</p>}
         {dialog.input && <input type="text" autoFocus value={text} maxLength={60} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') onClose(); }} />}
         <div className="dialog-btns">
-          <button className="pill" onClick={onClose}>Cancel</button>
-          <button className="pill on" onClick={ok}>{dialog.ok || 'OK'}</button>
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn solid" onClick={ok}>{dialog.ok || 'OK'}</button>
         </div>
       </div>
     </div>

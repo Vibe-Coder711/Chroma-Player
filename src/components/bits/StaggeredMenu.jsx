@@ -416,7 +416,7 @@ export const StaggeredMenu = ({
                 <li className="sm-panel-itemWrap" key={it.label + idx}>
                   <a className={'sm-panel-item' + (it.link === activeLink ? ' current' : '')} href={it.link} aria-label={it.ariaLabel} data-index={idx + 1} tabIndex={open ? 0 : -1}
                     onClick={e => { e.preventDefault(); closeMenu(); onItemClick && onItemClick(it); }}>
-                    <span className="sm-panel-itemLabel">{it.label}</span>
+                    <span className="sm-panel-itemLabel">{it.icon && <span className="sm-ic">{it.icon}</span>}{it.label}</span>
                   </a>
                 </li>
               ))
